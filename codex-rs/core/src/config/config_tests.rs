@@ -1609,6 +1609,38 @@ fn profile_sandbox_mode_overrides_base() -> std::io::Result<()> {
 }
 
 #[test]
+fn profile_context_window_overrides_base() -> std::io::Result<()> {
+    let codex_home = TempDir::new()?;
+    let mut profiles = HashMap::new();
+    profiles.insert(
+        "deep".to_string(),
+        ConfigProfile {
+            model_context_window: Some(1_000_000),
+            model_auto_compact_token_limit: Some(900_000),
+            ..Default::default()
+        },
+    );
+    let cfg = ConfigToml {
+        profiles,
+        profile: Some("deep".to_string()),
+        model_context_window: Some(400_000),
+        model_auto_compact_token_limit: Some(350_000),
+        ..Default::default()
+    };
+
+    let config = Config::load_from_base_config_with_overrides(
+        cfg,
+        ConfigOverrides::default(),
+        codex_home.path().to_path_buf(),
+    )?;
+
+    assert_eq!(config.model_context_window, Some(1_000_000));
+    assert_eq!(config.model_auto_compact_token_limit, Some(900_000));
+
+    Ok(())
+}
+
+#[test]
 fn cli_override_takes_precedence_over_profile_sandbox_mode() -> std::io::Result<()> {
     let codex_home = TempDir::new()?;
     let mut profiles = HashMap::new();
